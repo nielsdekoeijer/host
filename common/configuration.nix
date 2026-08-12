@@ -29,6 +29,8 @@
   networking.useDHCP = lib.mkDefault true;
   services.dbus.enable = true;
   services.resolved.enable = true;
+  services.mullvad-vpn.enable = true;
+  services.mullvad-vpn.package = pkgs.mullvad-vpn;
 
   # bluetooth
   hardware.bluetooth.enable = true;

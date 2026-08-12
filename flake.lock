@@ -287,29 +287,6 @@
         "type": "github"
       }
     },
-    "remote-helvum": {
-      "inputs": {
-        "helvum-src": "helvum-src",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": "rust-overlay_2",
-        "utils": "utils_2"
-      },
-      "locked": {
-        "lastModified": 1778657100,
-        "narHash": "sha256-foHy7LxQt9MKvFQY0u0SET/NxDpZ0fUfk+Im8J/glto=",
-        "owner": "AudioStreamingPlatform",
-        "repo": "helvum-layout-config",
-        "rev": "afc6670912382c7d980b29b77e305de08694b162",
-        "type": "github"
-      },
-      "original": {
-        "owner": "AudioStreamingPlatform",
-        "repo": "helvum-layout-config",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "agenix": "agenix",
