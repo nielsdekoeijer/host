@@ -2,6 +2,8 @@
 {
   programs.neovim = {
     enable = true;
+    withRuby = true;
+    withPython3 = true;
 
     # set vi alias
     viAlias = true;
@@ -41,9 +43,22 @@
 
       # navigation
       pkgs.vimPlugins.telescope-nvim
+      pkgs.vimPlugins.neogit
 
       # git
       pkgs.vimPlugins.gitsigns-nvim
+      pkgs.vimPlugins.vim-fugitive
+      (pkgs.vimUtils.buildVimPlugin {
+        pname = "gitlinker.nvim";
+        version = "2026-10-09";
+        src = pkgs.fetchFromGitHub {
+          owner = "linrongbin16";
+          repo = "gitlinker.nvim";
+          rev = "cc6a52ee2b5d3639ce5c5d6c97bcc8e98d1c5980";
+          sha256 = "1r6si6nixw2liijsnj827fyh07pzhansqmhda8mk14bbsmz037bq";
+        };
+        nvimSkipModules = [ "spec_init" ]; # Upstream test bootstrap, not a runtime module.
+      })
 
       # lsp stuff
       pkgs.vimPlugins.nvim-lspconfig
@@ -66,7 +81,7 @@
     ];
 
     # extra lua
-    extraLuaConfig = ''
+    initLua = ''
       -- color
       vim.g.aurora_transparent = 1
       vim.cmd.colorscheme('aurora')
@@ -173,6 +188,10 @@
       -- leader
       vim.g.mapleader = " "
 
+      -- git permalinks
+      require('gitlinker').setup()
+      vim.keymap.set({ 'n', 'v' }, '<leader>gy', '<cmd>GitLink<cr>', { desc = 'Copy git permalink' })
+
       -- scroll
       vim.opt.mousescroll = "ver:1,hor:1"
 
@@ -186,6 +205,7 @@
       vim.keymap.set('n', '<leader>fg', builtin.live_grep, { desc = 'Telescope live grep' })
       vim.keymap.set('n', '<leader>fb', builtin.buffers, { desc = 'Telescope buffers' })
       vim.keymap.set('n', '<leader>fh', builtin.help_tags, { desc = 'Telescope help tags' })
+      vim.keymap.set('n', '<leader>fr', builtin.oldfiles, { desc = 'Recent files' })
 
       -- lsp
       vim.keymap.set('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>')
@@ -329,6 +349,15 @@
         settings = { formatterMode = "typstyle" },
       })
 
+      -- Git status, staging, commits, and history
+      require('neogit').setup {}
+      vim.keymap.set('n', '<leader>gg', function()
+        require('neogit').open()
+      end, { desc = 'Neogit status' })
+      -- Fugitive's blame opens commits as navigable Git objects
+      vim.keymap.set('n', '<leader>gb', '<cmd>Git blame<CR>', { desc = 'Git blame (Fugitive)' })
+
+
       -- gitsigns (git integration & blame)
       require('gitsigns').setup {
         -- Enable inline virtual text blame by default
@@ -350,10 +379,6 @@
             vim.keymap.set(mode, l, r, opts)
           end
 
-          -- Keymaps for Git Blame
-          map('n', '<leader>gb', function() gs.blame_line{full=true} end, { desc = 'Git Blame floating window' })
-          map('n', '<leader>tb', gs.toggle_current_line_blame, { desc = 'Toggle inline Git Blame' })
-          
           -- Navigation for git hunks (optional but handy)
           map('n', ']c', function()
             if vim.wo.diff then return ']c' end

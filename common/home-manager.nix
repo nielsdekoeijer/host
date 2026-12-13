@@ -1,5 +1,7 @@
 {
+  config,
   pkgs,
+  inputs,
   user,
   stateVersion,
   ...
@@ -44,6 +46,9 @@ in
     # formatters
     pkgs.nixfmt
 
+    # language servers
+    pkgs.clang-tools
+
     # sound
     pkgs.pwvucontrol
 
@@ -57,7 +62,7 @@ in
     pkgs.unzip
     pkgs.zip
     pkgs.bat
-    pkgs.swww
+    pkgs.awww
     pkgs.lazygit
 
     # monitor script
@@ -97,7 +102,22 @@ in
     PAGER = "nvim +Man!";
   };
 
-  programs.firefox.enable = true;
+  services.udiskie = {
+    enable = true;
+    automount = true;
+    # Hyprland has no active tray.target; automount must not depend on it.
+    tray = "never";
+  };
+
+  home.file."usb".source =
+    config.lib.file.mkOutOfStoreSymlink "/run/media/${config.home.username}";
+
+  programs.omp.enable = true;
+
+  programs.firefox = {
+    enable = true;
+    configPath = ".mozilla/firefox";
+  };
 
   programs.obsidian = {
     enable = true;
@@ -132,7 +152,46 @@ in
     };
   };
 
+  programs.lazygit = {
+    enable = true;
+    settings = {
+      gui = {
+        nerdFontsVersion = "3";
+        showDivergenceFromBaseBranch = "arrowAndNumber";
+        # aurora-ish theme
+        theme = {
+          activeBorderColor = [
+            "#be9af7"
+            "bold"
+          ]; # purple
+          inactiveBorderColor = [ "#645775" ];
+          selectedLineBgColor = [ "#3f4060" ];
+          optionsTextColor = [ "#6690c4" ];
+          cherryPickedCommitBgColor = [ "#3f4060" ];
+          cherryPickedCommitFgColor = [ "#be9af7" ];
+          unstagedChangesColor = [ "#ff5874" ];
+          defaultFgColor = [ "#e7d3fb" ];
+        };
+        authorColors = {
+          "*" = "#be9af7";
+        };
+      };
+
+      git = {
+        parseEmoji = true;
+      };
+
+      os = {
+        # open files back in the SAME nvim when launched from inside it
+        editPreset = "nvim";
+      };
+      disableStartupPopups = true;
+      promptToReturnFromSubprocess = false;
+    };
+  };
+
   imports = [
+    inputs.omp.homeManagerModules.default
     ./nvim/nvim.nix
     ./bash/bash.nix
     ./hyprland/hyprland.nix

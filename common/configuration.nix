@@ -8,6 +8,7 @@
   hostName,
   stateVersion,
   lib,
+  inputs,
   ...
 }:
 {
@@ -35,6 +36,9 @@
   # bluetooth
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
+
+  # removable storage (user-session automount is configured in Home Manager)
+  services.udisks2.enable = true;
 
   # firmware
   hardware.enableAllFirmware = true;
@@ -66,9 +70,10 @@
 
   # man pages
   environment.systemPackages = [ pkgs.man-pages ];
+  environment.pathsToLink = [ "/share/bash-completion" ];
   documentation = {
     dev.enable = true;
-    man.generateCaches = true;
+    man.cache.enable = false;
     nixos.includeAllModules = true;
   };
 
@@ -91,12 +96,13 @@
       "rtsx_pci_sdmmc"
     ];
     kernelPackages = lib.mkDefault pkgs.linuxPackages;
+    kernel.sysctl."kernel.unprivileged_bpf_disabled" = 0;
     kernelModules = [
       "uinput"
       "kvm-intel"
-      "cp210x"   
-      "ftdi_sio" 
-      "ch341"    
+      "cp210x"
+      "ftdi_sio"
+      "ch341"
     ];
   };
 
@@ -115,6 +121,7 @@
 
   # display manager + hyprland
   services.displayManager.gdm.enable = true;
+  services.displayManager.defaultSession = "hyprland";
   programs.hyprland.enable = true;
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 

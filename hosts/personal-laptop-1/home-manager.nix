@@ -16,14 +16,14 @@
     stateVersion = stateVersion;
 
     packages = [
-      pkgs.audacity
+      pkgs.audacity_3
       pkgs.discord
       pkgs.obsidian
       pkgs.wofi
       pkgs.runelite
       pkgs.beancount
       pkgs.fava
-      inputs.context.packages.${pkgs.system}.default
+      inputs.context.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
   };
 

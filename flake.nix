@@ -11,6 +11,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    omp.url = "github:can1357/oh-my-pi";
+
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -30,14 +32,26 @@
     context = {
       url = "git+https://github.com/nielsdekoeijer/context.git";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "cimple/rust-overlay";
     };
 
-    remote-helvum = {
-      url = "github:AudioStreamingPlatform/helvum-layout-config";
+    pijpkijk = {
+      url = "github:nielsdekoeijer/pijpkijk";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    cimple = {
+      url = "git+ssh://git@github.com/nielsdekoeijer/cimple.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    cimple-fill = {
+      url = "git+ssh://git@github.com/nielsdekoeijer/cimple-fill.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nixpkgs-openconnect-sso.url = "github:nixos/nixpkgs/46397778ef1f73414b03ed553a3368f0e7e33c2f";
+
     openconnect-sso = {
       url = "github:jcszymansk/openconnect-sso";
       inputs.nixpkgs.follows = "nixpkgs-openconnect-sso";

@@ -5,14 +5,15 @@ in
 {
   wayland.windowManager.hyprland = {
     enable = true;
+    configType = "hyprlang";
     settings = {
 
       # on start
       exec-once = [
         "hyprctl setcursor Bibata-Modern-Ice 16"
         "waybar &"
-        "swww-daemon &"
-        "swww img ${wallpaper}"
+        "awww-daemon &"
+        "awww img ${wallpaper}"
       ];
 
       # default programs
@@ -73,6 +74,7 @@ in
         "$mod, L, movefocus, r"
         "$mod, K, movefocus, u"
         "$mod, J, movefocus, d"
+        "$mod, F, fullscreen"
 
         "$mod, 1, workspace, 1"
         "$mod, 2, workspace, 2"
