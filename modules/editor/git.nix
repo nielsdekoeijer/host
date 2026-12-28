@@ -1,6 +1,6 @@
 { ... }: {
   flake.modules.homeManager.git =
-    { config, pkgs, ... }:
+    { config, ... }:
     let
       nvim = "${config.programs.neovim.finalPackage}/bin/nvim";
     in

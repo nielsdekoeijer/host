@@ -17,9 +17,9 @@ For a fresh install, `switch -C work --install IP bogo` requires interactive dis
 
 [Bogo](modules/machines/bogo.nix) imports the base flake's machine helper.
 `bogo` uses the shared desktop, NVIDIA and [work defaults](modules/work.nix),
-including Claude Code, rootless Docker, the work Git identity, clangd wrapper and device discovery.
+including Claude Code, Antigravity CLI, rootless Docker, the work Git identity, clangd wrapper and device discovery.
 The user service sets DOCKER_HOST to the rootless socket. Existing rootful
-images and volumes stay separate. The CLI updater is refresh-claude.timer.
+images and volumes stay separate. The CLI updaters are `refresh-claude.timer` and `refresh-agy.timer`.
 
 It also includes Intune, Mozart netboot, Beoguard,
 OpenConnect, Cimple and [Pijpkijk](modules/audio/pijpkijk.nix). The Pijpkijk

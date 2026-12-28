@@ -13,7 +13,7 @@ in
       pijpkijk
       openconnect
       cimple
-      ({ config, pkgs, ... }: {
+      ({ config, ... }: {
         boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
         boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];

@@ -1,18 +1,14 @@
-{ inputs, ... }: {
+{ inputs, config, ... }: {
   flake.modules.nixos.pijpkijk =
     { pkgs, lib, ... }:
     let
       pijpkijk = inputs.pijpkijk.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      discovery = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.show-products;
 
       pijpkijk-pick = pkgs.writeShellScriptBin "pijpkijk-pick" ''
         set -euo pipefail
 
-        # mDNS discovery on the local link -> "name | ip" (IPv4, deduped)
-        mapfile -t mdns_hosts < <(
-          ${pkgs.avahi}/bin/avahi-browse -rtp _bangolufsen._tcp \
-            | ${pkgs.gawk}/bin/awk -F';' \
-                '/^=/ && $3=="IPv4" && !seen[$4,$8]++ {print $4 " | " $8}'
-        )
+        mapfile -t mdns_hosts < <(${lib.getExe discovery} --picker)
 
         entries=( "''${mdns_hosts[@]}" "Manual entry…" )
 
@@ -52,7 +48,7 @@
     in
     {
 
-      services.avahi.enable = true;
+      imports = [ config.flake.modules.nixos.discovery ];
       environment.systemPackages = [
         pijpkijk
         pijpkijk-pick

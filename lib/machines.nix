@@ -11,8 +11,7 @@ let
     name: machine:
     let
       variant = encrypted: {
-        inherit machine;
-        output = machine.hostName + lib.optionalString encrypted "-encrypted";
+        inherit machine name;
         layout =
           if machine.disk != null then
             machine.disk
@@ -32,59 +31,51 @@ in
 {
   options.machines = lib.mkOption {
     type = lib.types.attrsOf (
-      lib.types.submodule (
-        { name, ... }: {
-          options = {
-            hostName = lib.mkOption {
-              type = lib.types.str;
-              default = name;
-            };
-            disk = lib.mkOption {
-              type = lib.types.nullOr lib.types.deferredModule;
-              default = null;
-              description = "Custom storage module replacing the standard NVMe layouts.";
-            };
-            device = lib.mkOption {
-              type = lib.types.str;
-              default = "/dev/nvme0n1";
-            };
-            legacyEspSize = lib.mkOption {
-              type = lib.types.str;
-              default = "100M";
-            };
-            modules = lib.mkOption {
-              type = lib.types.listOf lib.types.deferredModule;
-              default = [ ];
-            };
+      lib.types.submodule {
+        options = {
+          disk = lib.mkOption {
+            type = lib.types.nullOr lib.types.deferredModule;
+            default = null;
+            description = "Custom storage module replacing the standard NVMe layouts.";
           };
-        }
-      )
+          device = lib.mkOption {
+            type = lib.types.str;
+            default = "/dev/nvme0n1";
+          };
+          legacyEspSize = lib.mkOption {
+            type = lib.types.str;
+            default = "100M";
+          };
+          modules = lib.mkOption {
+            type = lib.types.listOf lib.types.deferredModule;
+            default = [ ];
+          };
+        };
+      }
     );
   };
   config = {
-    flake.targets = lib.mapAttrs (_: variant: variant.output) variants;
-    flake.nixosConfigurations = lib.mapAttrs' (
+    flake.targets = lib.mapAttrs (target: _: target) variants;
+    flake.nixosConfigurations = lib.mapAttrs (
       target:
       {
         machine,
         layout,
-        output,
+        name,
       }:
-      lib.nameValuePair output (
-        inputs.nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [
-            base
-            layout
-            {
-              networking.hostName = machine.hostName;
-              environment.etc."nixos-target".text = target;
-              environment.systemPackages = [ inputs.self.packages.x86_64-linux.switch ];
-            }
-          ]
-          ++ machine.modules;
-        }
-      )
+      inputs.nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          base
+          layout
+          {
+            networking.hostName = name;
+            environment.etc."nixos-target".text = target;
+            environment.systemPackages = [ inputs.self.packages.x86_64-linux.switch ];
+          }
+        ]
+        ++ machine.modules;
+      }
     ) variants;
     perSystem = { pkgs, ... }: {
       formatter = pkgs.nixfmt;

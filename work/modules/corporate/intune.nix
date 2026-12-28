@@ -109,16 +109,16 @@
         ];
 
         nixpkgs.overlays = [
-          (final: prev: {
+          (_: prev: {
 
-            microsoft-identity-broker = prev.microsoft-identity-broker.overrideAttrs (previousAttrs: {
+            microsoft-identity-broker = prev.microsoft-identity-broker.overrideAttrs (_: {
               src = pkgs.fetchurl {
                 url = mib_url;
                 sha256 = mib_sha;
               };
             });
 
-            intune-portal = prev.intune-portal.overrideAttrs (old: rec {
+            intune-portal = prev.intune-portal.overrideAttrs (_: {
               version = "1.2603.31";
               src = pkgs.fetchurl {
                 url = int_url;

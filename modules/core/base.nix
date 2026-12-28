@@ -44,7 +44,6 @@ in
     services.resolved.enable = true;
     # firmware
     hardware.enableAllFirmware = true;
-    hardware.enableRedistributableFirmware = true;
     nixpkgs.config.allowUnfree = true;
 
     # user

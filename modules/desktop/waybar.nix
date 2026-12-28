@@ -89,7 +89,6 @@
         #cpu,
         #memory,
         #network,
-        #pulseaudio,
         #tray {
           padding: 0px 10px;
           margin: 6px 3px;

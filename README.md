@@ -39,7 +39,7 @@ of generations older than 30 days and store optimisation.
 | [basic](modules/machines/basic.nix) | Console | Shared tools only |
 | [netbook](modules/machines/netbook.nix) | Intel, 24 GiB swap | Firefox, Codex, Antigravity CLI, Typst |
 | [laptop](modules/machines/laptop.nix) | NVIDIA PRIME, 16 GiB swap | Firefox, Codex, Antigravity CLI, Typst, C/C++, Python, Steam, Discord |
-| [bogo](work/modules/machines/bogo.nix) | NVIDIA, 32 GiB swap | Firefox, Claude Code, C/C++, Python, rootless Docker, work tools |
+| [bogo](work/modules/machines/bogo.nix) | NVIDIA, 32 GiB swap | Firefox, Claude Code, Antigravity CLI, C/C++, Python, rootless Docker, work tools |
 
 ### Laptop controls
 
@@ -85,7 +85,7 @@ systemctl --user start refresh-codex.service
 journalctl --user -u refresh-codex.service
 ```
 
-Use `refresh-agy` for Antigravity CLI (`agy`) on personal machines and
+Use `refresh-agy` for Antigravity CLI (`agy`) on all three laptops and
 `refresh-claude` for Claude Code on Bogo. Check `type -a codex` after activating on
 the netbook. An older imperative `codex-cli-nix` profile entry may take
 precedence. Verify the managed executable at `/etc/profiles/per-user/niels/bin/codex`
@@ -139,7 +139,7 @@ Set `machines.travel.disk` to a custom NixOS storage module to replace both
 standard layouts. Custom layouts must supply their own encryption settings.
 
 [Development modules](modules/development) combine each toolchain with its
-editor settings. Add `devIdris` to opt into Idris. [Desktop](modules/desktop),
+editor settings. [Desktop](modules/desktop),
 [hardware](modules/hardware) and [application](modules/applications) features
 are selected through `flake.modules.nixos`. The work flake imports the
 exported `flakeModules.default` machine helper.

@@ -1,10 +1,12 @@
-{ inputs, ... }: {
-  flake.modules.nixos.work = { pkgs, ... }: {
+{ inputs, config, ... }: {
+  flake.modules.nixos.work = {
     imports = [
       inputs.base.modules.nixos.laptop
       inputs.base.modules.nixos.devCpp
       inputs.base.modules.nixos.devPython
       inputs.base.modules.nixos.claude
+      inputs.base.modules.nixos.antigravity
+      config.flake.modules.nixos.discovery
     ];
     home-manager.sharedModules = [
       ({ pkgs, lib, ... }: {
@@ -34,7 +36,6 @@
           ))
 
           pkgs.qpwgraph
-          pkgs.antigravity-cli
           pkgs.perf
           pkgs.croc
         ];
@@ -49,8 +50,6 @@
       "ftdi_sio"
       "ch341"
     ];
-    # nix-ld libraries for precompiled binaries
-    programs.nix-ld.libraries = with pkgs; [ stdenv.cc.cc ];
 
     # dev firewall ports
     networking.firewall.allowedTCPPorts = [
@@ -60,18 +59,9 @@
 
     # avahi (mDNS service discovery)
     services.avahi = {
-      enable = true;
       publish.enable = true;
       publish.addresses = true;
     };
 
-    # work-specific system packages
-    environment.systemPackages = [
-      pkgs.avahi
-      (pkgs.writeShellScriptBin "show-products" ''
-        ${pkgs.avahi}/bin/avahi-browse -rtp _bangolufsen._tcp \
-          | ${pkgs.gawk}/bin/awk -F';' '/^=/ && !seen[$4,$8]++ {print $4, $8}'
-      '')
-    ];
   };
 }
