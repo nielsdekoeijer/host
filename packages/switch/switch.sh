@@ -4,6 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'HELP'
 switch [-C directory] list
+switch [-C directory] --fmt                 Format Nix files in this flake
 switch [-C directory] --update [input ...]  Update only the selected flake lock
 switch [-C directory] --check               Evaluate systems and run flake checks
 switch [-C directory] --diff [target]       Compare a build to this running system
@@ -46,6 +47,13 @@ while (( $# )); do
   case $1 in
     -h|--help) usage; exit ;;
     -C) cd "${2:?Missing flake directory}"; shift 2 ;;
+    --fmt)
+      [[ $mode == local && -z $action && -z $target && $# == 1 ]] || fail "Run --fmt on its own."
+      git ls-files --cached --others --exclude-standard -z -- '*.nix' ':!work/**' |
+        while IFS= read -r -d '' file; do
+          if [[ -f $file && ! -L $file ]]; then printf './%s\0' "$file"; fi
+        done | xargs -0 -r nix fmt --
+      exit ;;
     --update|--check)
       [[ $mode == local && -z $action && -z $target ]] || fail "Run $1 on its own."
       command=$1
@@ -80,7 +88,7 @@ while (( $# )); do
 done
 for arg in "$@"; do
   case $arg in
-    --remote|--install|--diff|--update|--check) fail "Put switch options before rebuild flags." ;;
+    --remote|--install|--diff|--update|--check|--fmt) fail "Put switch options before rebuild flags." ;;
     --target-host|--target-host=*|--flake|--flake=*)
       [[ $mode == local ]] || fail "Cannot override the deployment destination or flake." ;;
   esac

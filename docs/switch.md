@@ -17,6 +17,8 @@ git diff -- flake.lock
 ./switch netbook
 ```
 
+- `./switch --fmt` formats tracked and non-ignored new Nix files with the
+  flake's formatter. Use `./switch -C work --fmt` for the separate work tree.
 - `--update` runs `nix flake update`. Omit the input names to update all inputs
   in this flake. The command leaves the new lockfile in your checkout for review.
 - `--check` evaluates each machine separately to limit memory use and builds

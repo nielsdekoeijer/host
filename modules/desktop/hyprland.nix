@@ -1,7 +1,7 @@
 { lib, ... }: {
   flake.modules.homeManager.hyprland =
     let
-      wallpaper = ../wallpaper.jpg;
+      wallpaper = ./wallpaper.jpg;
     in
     {
       wayland.windowManager.hyprland = {

@@ -32,7 +32,7 @@
     let
       fleet = import ./lib/machines.nix {
         base = inputs.self.modules.nixos.base;
-        standardDisk = ./common/disko/standard-nvme.nix;
+        standardDisk = ./lib/disk.nix;
       };
     in
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {

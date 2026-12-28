@@ -13,6 +13,7 @@ for changes to the CLI that have yet to be activated.
 
 ```bash
 ./switch list
+./switch --fmt                   # format personal Nix files
 ./switch --check
 ./switch --diff netbook          # build and compare, no activation
 ./switch netbook test            # temporary activation
@@ -104,8 +105,8 @@ encrypted install.
 **Fresh installation erases the configured disk.** The controller selects the
 encrypted variant automatically. Verify the device ID and SSH fingerprint
 against the live console first. Read [the installation guide](docs/switch.md#fresh-installation).
-The optional `nix build .#iso` image includes `install-nixos` to display
-disk and SSH information. All writes are coordinated by the controller.
+Boot the target from an official NixOS installation ISO and run
+`./switch --install IP TARGET` from the controller.
 
 Existing mutable user passwords survive upgrades. Change any old temporary
 password with `passwd` before relying on screen locking. The fresh installer
