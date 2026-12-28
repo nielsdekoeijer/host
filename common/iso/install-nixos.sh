@@ -1,72 +1,21 @@
 #!/usr/bin/env bash
+# The controller owns the only disk selection, confirmation and installation path.
 set -euo pipefail
 
-FLAKE_REPO="https://github.com/nielsdekoeijer/host"
-WORK_DIR="/tmp/nixos-config"
+ip -brief address
+lsblk -o NAME,SIZE,MODEL,SERIAL,MOUNTPOINTS
+for key in /etc/ssh/ssh_host_*_key.pub; do
+  if [[ -f $key ]]; then ssh-keygen -lf "$key"; fi
+done
+cat <<'HELP'
 
-echo ""
-echo "NixOS Installer"
-echo ""
+Connect to the network and add the controller's SSH public key to
+/root/.ssh/authorized_keys on this live system. From the controller:
+  ssh root@IP
+Check the displayed host fingerprint against this console and verify the
+target disk. Exit SSH, then run in the correct configuration checkout:
+  ./switch --install IP TARGET
 
-# clone
-if [[ -d "$WORK_DIR" ]]; then
-    git -C "$WORK_DIR" pull
-else
-    git clone "$FLAKE_REPO" "$WORK_DIR"
-fi
-
-# host name
-read -rp "Device name (e.g. work-laptop-2): " DEVICE
-[[ -z "$DEVICE" ]] && echo "Empty name." && exit 1
-
-DEVICE_DIR="$WORK_DIR/hosts/$DEVICE"
-if [[ -d "$DEVICE_DIR" ]]; then
-    echo "Using existing hosts/$DEVICE"
-else
-    cp -r "$WORK_DIR/hosts/basic" "$DEVICE_DIR"
-    echo "Created hosts/$DEVICE from template"
-fi
-
-# disko
-echo ""
-lsblk -o NAME,SIZE,TYPE,MOUNTPOINT
-echo ""
-cat "$DEVICE_DIR/disko.nix"
-echo ""
-read -rp "Edit disko config? (y/n) " EDIT_DISKO
-[[ "$EDIT_DISKO" == "y" ]] && vi "$DEVICE_DIR/disko.nix"
-
-echo ""
-echo "THIS WILL ERASE THE TARGET DISK."
-read -rp "Proceed? (yes/no) " CONFIRM
-[[ "$CONFIRM" != "yes" && "$CONFIRM" != "y" ]] && echo "Aborted." && exit 1
-
-# hostname
-echo ""
-read -rp "Hostname (e.g. work-laptop): " HOSTNAME
-[[ -z "$HOSTNAME" ]] && echo "Empty hostname." && exit 1
-
-# check flake
-if ! grep -q "\"$HOSTNAME\"" "$WORK_DIR/flake.nix"; then
-    echo "$HOSTNAME not in flake.nix yet, opening editor..."
-    vi "$WORK_DIR/flake.nix"
-fi
-
-# git add (flakes need tracked files)
-git -C "$WORK_DIR" add -A
-
-# partition
-nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- \
-    --mode destroy,format,mount "$DEVICE_DIR/disko.nix"
-
-echo "Copying configuration to new system..."
-TARGET_USER="niels"
-TARGET_DIR="/mnt/home/$TARGET_USER/repositories/personal/host"
-
-mkdir -p "$TARGET_DIR"
-cp -a "$WORK_DIR/." "$TARGET_DIR/"
-
-nixos-enter --root /mnt -c "chown -R 1000:1000 /home/$TARGET_USER/repositories"
-
-echo ""
-echo "Done. Set password..."
+The installation erases the selected disk. Keep this console available to
+unlock the encrypted root filesystem after reboot.
+HELP

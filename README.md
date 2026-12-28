@@ -1,74 +1,147 @@
-# Niels Nix Stuff
-Repository containing my custom nixos installation. I have one particular setup that I enjoy and want to run on all
-possible computers. To do this, I factor common functionality in the `common` directory. This effectively is a library
-that is then used by `hosts` to implement specific hosts. My `switch.sh` script then installs a given host
-given a configuration.
+# Niels’ NixOS systems
 
-## TODOs:
-* I have the foundations of an ISO build there, but I am not quite happy with how it ends up working. What I really 
-    want is the following:
-    - Install ISO, should install a "basic" setup. I want my `host` repository contained within, preferably up to date.
-        I suppose I could use a github action to create the ISO with the latest. The "basic" setup should preferably
-        have my whole setup (describing the `common` configuration).
-    - Given my partitioning of `common` and `hosts`, on install I want to have a script ONLY in the ISO that basically
-        1) pulls the latest update of the repo, I should clone with https so that SSH setup is not required
-        2) generates a new `host` with a given hostname.
-        3) instructs the user to make changes to said `host` until they are happy.
-        4) when the user is ready, `./switch.sh --install` something or other should install the repository
-            - do all the partitioning
-            - move the repository to `$HOME/repositories/personal/host` which is my prefered place for it
-            - change the repository to ssh from https somehow
-            - perhaps run `./switch.sh` after everything is in place in case it matters 
-            - suggest the user to push their changes upstream
-    - Currently, I don't think its like this. It should be a goal on my next reinstall to do this!
-* I want to understand my setup more. I semi-vibed it meaning there are holes in my understanding.
+The root flake exports a shared NixOS base and builds the personal systems.
+The separate [work flake](work/README.md) consumes the same base. Work inputs
+are excluded from personal evaluation. While nested, tracked work files still
+enter Git history and the source snapshot.
 
-## Install (from ISO), currently janky
+## Daily use
 
-Build and burn the ISO:
-```bash
-./build-iso.sh
-./burn-iso.sh /dev/sdX
-```
-
-Boot the USB. You'll auto-login as root and see a prompt. Then:
+Run from the checkout. The first activation installs `switch` system-wide
+and records the selected configuration in `/etc/nixos-target`. Use `./switch`
+for changes to the CLI that have yet to be activated.
 
 ```bash
-nmcli host wifi rescan
-nmcli host wifi connect "SSID" --ask
-install-nixos
+./switch list
+./switch --check
+./switch --diff netbook          # build and compare, no activation
+./switch netbook test            # temporary activation
+./switch netbook                 # activate and set boot default
+switch                           # reuse the active target
+switch --update                  # refresh the lock, review before switching
+switch -C work --diff bogo
 ```
 
-After it finishes:
+See [the switch guide](docs/switch.md) for individual input updates, remote
+deployment, encrypted installation and CI. The root lock and work lock are
+independent. After updating the base, use `./switch -C work --update base`
+to advance its dependencies in the work lock.
+
+## Software selection
+
+Every target includes Bash, Git, LazyGit, Neovim with Nix tooling, direnv,
+NetworkManager, the latest locked Linux kernel, weekly garbage collection
+of generations older than 30 days and store optimisation.
+
+| Target | Desktop and hardware | Applications and development |
+| --- | --- | --- |
+| [basic](modules/machines/basic.nix) | Console | Shared tools only |
+| [netbook](modules/machines/netbook.nix) | Intel, 24 GiB swap | Firefox, Codex, Antigravity CLI, Typst |
+| [laptop](modules/machines/laptop.nix) | NVIDIA PRIME, 16 GiB swap | Firefox, Codex, Antigravity CLI, Typst, C/C++, Python, Steam, Discord |
+| [bogo](work/modules/machines/bogo.nix) | NVIDIA, 32 GiB swap | Firefox, Claude Code, C/C++, Python, rootless Docker, work tools |
+
+### Laptop controls
+
+All laptops share Hyprland, GDM, Waybar, Wofi, Ghostty, PipeWire, Hypridle
+and Hyprlock. Each machine selects its own displays. XWayland runs legacy X11
+applications. The NVIDIA module selects the driver without enabling Xorg.
+
+| Action | Binding |
+| --- | --- |
+| Select region, save PNG and copy image | Print or Super+Shift+S |
+| Select region and record silent MP4, press again to stop | Shift+Print or Super+Shift+R |
+| Lock the session | Super+Ctrl+L |
+| Adjust brightness by 5% | Hardware brightness keys |
+
+`grab shot` and `grab record` use the same region selector. See
+[grab.sh](packages/grab/grab.sh). Files go under `Pictures/Screenshots`
+and `Videos/Recordings`. The session locks after five idle minutes and
+before sleep. Displays turn off after ten idle minutes.
+
+The [laptop module](modules/hardware/laptop.nix) imports generic laptop and
+SSD profiles from nixos-hardware. Use `powerprofilesctl`, `upower` and
+`fwupdmgr` for power and firmware management. A udev rule requests an 80%
+charge ceiling on batteries exposing `charge_control_end_threshold`. Override
+`laptop.chargeLimit` per machine or set it to `null` to skip the rule.
+The HP netbook currently exposes no such attribute.
+
+Each laptop selects `laptop.swapGiB` for a disk-backed `/var/lib/swapfile`.
+The netbook uses 24 GiB with no ZRAM. Activation allocates disk space.
+Use `swapon --show` to check the active swap after switching.
+
+### Coding assistants
+
+[Home Manager](modules/applications/assistants.nix) installs a launcher with a
+locked Nixpkgs fallback. A systemd user timer builds the matching CLI from
+the moving nixos-unstable branch daily and after login. This is intentionally
+independent of the system lock. The launcher prefers the last successful
+update under `$XDG_STATE_HOME/nix-assistants` (default `~/.local/state/nix-assistants`).
+Updates require network access. No credentials are managed here.
+
 ```bash
-# set your password
-nixos-enter --root /mnt -c "passwd niels"
-# reboot
-reboot
+systemctl --user status refresh-codex.timer
+systemctl --user start refresh-codex.service
+journalctl --user -u refresh-codex.service
 ```
 
-## Adding a new host
-1. Create `hosts/<name>/` with `configuration.nix`, `home-manager.nix`, and `disko.nix`
-2. `disko.nix` can just be `import ../../common/disko/standard-nvme.nix` or a custom layout
-3. `configuration.nix` imports `../../common/configuration.nix` + any hardware modules
-4. `home-manager.nix` imports `../../common/home-manager.nix` + any extra packages
-5. Add the host to `flake.nix`
-6. Build ISO, boot, run `install-nixos`
+Use `refresh-agy` for Antigravity CLI (`agy`) on personal machines and
+`refresh-claude` for Claude Code on Bogo. Check `type -a codex` after activating on
+the netbook. An older imperative `codex-cli-nix` profile entry may take
+precedence. Verify the managed executable at `/etc/profiles/per-user/niels/bin/codex`
+before retiring that entry with `nix profile remove codex-cli-nix`.
 
-## Good commands
-```bash
-# rebuild current host
-./switch.sh
+## Storage and installation
 
-# format all nix files
-./format.sh
+**An ordinary rebuild does not encrypt an existing filesystem.** Standard
+machines have two generated configurations. The short output preserves the
+existing plain ext4 layout. The `-encrypted` output uses a 1 GiB unencrypted
+EFI system partition and a LUKS2 container with ext4 for root, home and any
+swap file. They share the same hostname. Using the wrong output for the
+installed disk may leave the machine unbootable. Use `switch` to preserve the
+recorded layout and avoid calling nixos-rebuild with the short output on an
+encrypted install.
 
-# build installer ISO
-./build-iso.sh
+**Fresh installation erases the configured disk.** The controller selects the
+encrypted variant automatically. Verify the device ID and SSH fingerprint
+against the live console first. Read [the installation guide](docs/switch.md#fresh-installation).
+The optional `nix build .#iso` image includes `install-nixos` to display
+disk and SSH information. All writes are coordinated by the controller.
 
-# burn ISO to USB
-./burn-iso.sh /dev/sdX
+Existing mutable user passwords survive upgrades. Change any old temporary
+password with `passwd` before relying on screen locking. The fresh installer
+provisions a password hash for the first account creation. The installed base
+doesn't enable SSH. Configure access explicitly for machines you manage remotely.
+
+## Adding a machine
+
+All Nix files in `modules/` are discovered as flake-parts modules.
+[The machine helper](lib/machines.nix) adds the base automatically. For example,
+create `modules/machines/travel.nix` and add it to Git.
+
+```nix
+{ config, ... }: {
+  machines.travel = {
+    device = "/dev/disk/by-id/REPLACE-WITH-THE-ACTUAL-DISK";
+    modules = with config.flake.modules.nixos; [
+      personal
+      devPython
+      { laptop.chargeLimit = 85; }
+    ];
+  };
+}
 ```
 
-## Sources
-* https://github.com/dustinlyons/nixos-config/tree/main/templates/starter
+Add hardware settings from `nixos-generate-config --show-hardware-config
+--no-filesystems` outside the discovery tree and import them in the machine
+module list. Check the bootloader, account and state version before deployment.
+Set `machines.travel.disk` to a custom NixOS storage module to replace both
+standard layouts. Custom layouts must supply their own encryption settings.
+
+[Development modules](modules/development) combine each toolchain with its
+editor settings. Add `devIdris` to opt into Idris. [Desktop](modules/desktop),
+[hardware](modules/hardware) and [application](modules/applications) features
+are selected through `flake.modules.nixos`. The work flake imports the
+exported `flakeModules.default` machine helper.
+
+The design follows the [dendritic pattern](https://github.com/mightyiam/dendritic)
+and [flake-parts modules](https://flake.parts/options/flake-parts-modules.html).

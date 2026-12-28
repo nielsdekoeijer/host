@@ -7,7 +7,7 @@
 
     NixOS Installer
     ────────────────
-    Run `install-nixos` to begin.
+    Run `install-nixos` for disk, SSH and controller instructions.
 
   '';
 }

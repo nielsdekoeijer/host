@@ -1,5 +1,5 @@
 {
-  description = "Niels simple NixOS configuration";
+  description = "Reusable NixOS modules and personal systems";
 
   inputs = {
     nixpkgs = {
@@ -11,116 +11,39 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    omp.url = "github:can1357/oh-my-pi";
-
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    agenix = {
-      url = "github:ryantm/agenix";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # random software
-    lazylog = {
-      url = "git+https://github.com/kaspernyhus/lazylog.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    context = {
-      url = "git+https://github.com/nielsdekoeijer/context.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.follows = "cimple/rust-overlay";
-    };
-
-    pijpkijk = {
-      url = "github:nielsdekoeijer/pijpkijk";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    cimple = {
-      url = "git+ssh://git@github.com/nielsdekoeijer/cimple.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    cimple-fill = {
-      url = "git+ssh://git@github.com/nielsdekoeijer/cimple-fill.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nixpkgs-openconnect-sso.url = "github:nixos/nixpkgs/46397778ef1f73414b03ed553a3368f0e7e33c2f";
-
-    openconnect-sso = {
-      url = "github:jcszymansk/openconnect-sso";
-      inputs.nixpkgs.follows = "nixpkgs-openconnect-sso";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
     };
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      home-manager,
-      disko,
-      ...
-    }@inputs:
+    inputs:
     let
-      mkSystem = import ./lib/mkSystem.nix {
-        inherit
-          nixpkgs
-          home-manager
-          disko
-          inputs
-          ;
+      fleet = import ./lib/machines.nix {
+        base = inputs.self.modules.nixos.base;
+        standardDisk = ./common/disko/standard-nvme.nix;
       };
-      mkISO = import ./lib/mkISO.nix { inherit nixpkgs disko; };
-
-      user = "niels";
-      stateVersion = "25.11";
-      system = "x86_64-linux";
-      hostsDir = ./hosts;
-      pkgs = nixpkgs.legacyPackages.${system};
-
-      # the hosts folder describes every host I have customized
-      hostNames = nixpkgs.lib.attrNames (
-        nixpkgs.lib.filterAttrs (n: v: v == "directory") (builtins.readDir hostsDir)
-      );
-
-      # function that generates my system based on a given hostname
-      genSystem =
-        name:
-        mkSystem {
-          inherit system user stateVersion;
-          hostName = name; # Hostname is now exactly the folder name
-          diskoConfiguration = { ... }: import (hostsDir + "/${name}/disko.nix");
-          configurationPath = hostsDir + "/${name}/configuration.nix";
-          homeManagerPath = hostsDir + "/${name}/home-manager.nix";
-        };
-
-      generatedSystems = nixpkgs.lib.genAttrs hostNames genSystem;
-
     in
-    {
-      formatter.${system} = pkgs.nixfmt;
-
-      nixosConfigurations = generatedSystems // {
-        installer = mkISO {
-          inherit system;
-          extraModules = [ ./common/iso/installer.nix ];
-        };
-      };
-
-      packages.${system} = {
-        # Defaults to one of your known hosts for convenience
-        default = self.nixosConfigurations.basic.config.system.build.toplevel;
-
-        iso =
-          (mkISO {
-            inherit system;
-            extraModules = [ ./common/iso/installer.nix ];
-          }).config.system.build.isoImage;
-      };
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = [ "x86_64-linux" ];
+      flake.flakeModules.default = fleet;
+      imports = [
+        inputs.flake-parts.flakeModules.modules
+        fleet
+      ]
+      ++ builtins.filter (inputs.nixpkgs.lib.hasSuffix ".nix") (
+        inputs.nixpkgs.lib.filesystem.listFilesRecursive ./modules
+      );
     };
 }

@@ -1,0 +1,18 @@
+name: Check private systems
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.repository.private
+    runs-on: [self-hosted, linux, x64, nix-work]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: nix flake check --no-update-lock-file

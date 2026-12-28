@@ -1,0 +1,31 @@
+name: Update personal flake inputs
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/work/
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32
+      - run: ./switch --update
+      - run: nix flake check --no-update-lock-file
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          branch: automation/flake-lock
+          add-paths: flake.lock
+          title: Update personal flake inputs
+          commit-message: Update personal flake inputs
+          body: The updated root lock passed the repository checks. Review the dependency changes before merging.
