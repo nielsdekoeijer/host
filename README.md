@@ -72,8 +72,13 @@ Use `swapon --show` to check the active swap after switching.
 
 ### Coding assistants
 
-[Home Manager](modules/applications/assistants.nix) installs a launcher with a
-locked Nixpkgs fallback. A systemd user timer builds the matching CLI from
+[The assistant helper](lib/assistant.nix) configures Home Manager launchers for
+[Antigravity](modules/applications/antigravity.nix),
+[Codex](modules/applications/codex.nix) and
+[Claude Code](modules/applications/claude.nix) with a
+locked Nixpkgs fallback. Antigravity also installs Chromium and Node.js (`npx`)
+for its `/browser` Chrome DevTools MCP integration. A systemd user timer builds
+the matching CLI from
 the moving nixos-unstable branch daily and after login. This is intentionally
 independent of the system lock. The launcher prefers the last successful
 update under `$XDG_STATE_HOME/nix-assistants` (default `~/.local/state/nix-assistants`).

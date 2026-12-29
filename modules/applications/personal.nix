@@ -5,6 +5,9 @@
       codex
       antigravity
       devTypst
+      nextcloud
+      mail
+      keepassxc
     ];
     home-manager.sharedModules = [
       {
