@@ -5,5 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+ash.workspace = true
+platform = { path = "../platform" }
 util = { path = "../util" }
 io-uring.workspace = true

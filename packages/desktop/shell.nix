@@ -13,6 +13,7 @@
   pipewire,
   pkg-config,
   rust-analyzer,
+  rust-bindgen,
   rustc,
   rustfmt,
   rustPlatform,
@@ -51,6 +52,7 @@ mkShell {
     lld
     pkg-config
     rust-analyzer
+    rust-bindgen
     rustc
     rustfmt
     shaderc

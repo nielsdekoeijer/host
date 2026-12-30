@@ -6,9 +6,17 @@ version = 4
 name = "app"
 version = "0.1.0"
 dependencies = [
+ "ash",
  "io-uring",
+ "platform",
  "util",
 ]
+
+[[package]]
+name = "ash"
+version = "0.38.0+1.3.281"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
 
 [[package]]
 name = "bitflags"
@@ -48,6 +56,14 @@ name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
+
+[[package]]
+name = "platform"
+version = "0.1.0"
+dependencies = [
+ "io-uring",
+ "libc",
+]
 
 [[package]]
 name = "util"

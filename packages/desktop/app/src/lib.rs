@@ -1,9 +1,13 @@
 #![no_std]
 
-/// Immutable startup settings 
-pub struct BootConfig {}
+mod vk;
 
-/// Live OS/GPU platform handles 
+/// Immutable startup settings
+pub struct BootConfig {
+    pub nested: bool,
+}
+
+/// Live OS/GPU platform handles
 pub struct PlatformConfig {}
 
 /// Hot-reloadable application logic
@@ -16,18 +20,24 @@ pub fn required_memory() -> core::alloc::Layout {
 
 /// Runs the application
 pub fn run<'a>(
+    boot: BootConfig,
     arena: &mut util::Arena<'a>,
     ring: &mut io_uring::IoUring,
     stdout: &mut util::OutputStream,
     stderr: &mut util::OutputStream,
 ) {
     assert!(arena.remaining() >= required_memory().size());
-    writeln!(stdout, "hello from stdout!");
-    writeln!(stderr, "hello from stderr!");
 
     let signal_fd = util::SignalFd::termination();
     signal_fd.arm(ring).expect("io_uring sq full");
 
+    // vulkan
+    let entry = ash::Entry::linked();
+    let instance = vk::Instance::new(&entry, boot.nested);
+
+    writeln!(stderr, "vulkan created ok");
+
+    // Program loop
     'main: loop {
         stdout.flush(ring).expect("io_uring sq full");
         stderr.flush(ring).expect("io_uring sq full");

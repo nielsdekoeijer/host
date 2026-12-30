@@ -33,6 +33,7 @@
 
         # gui
         pkgs.networkmanagerapplet
+        pkgs.vlc
       ];
 
       services.udiskie = {
