@@ -8,6 +8,7 @@
       nextcloud
       mail
       keepassxc
+      signal
     ];
     home-manager.sharedModules = [
       {

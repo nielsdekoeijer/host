@@ -38,6 +38,11 @@
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       flake.flakeModules.default = fleet;
+      perSystem =
+        { pkgs, ... }:
+        {
+          devShells.desktop = pkgs.callPackage ./packages/desktop/shell.nix { };
+        };
       imports = [
         inputs.flake-parts.flakeModules.modules
         fleet
