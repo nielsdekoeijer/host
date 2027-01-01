@@ -39,9 +39,20 @@ impl Drop for PageBuffer {
     }
 }
 
-struct Fd(libc::c_int);
+pub struct OwnedFd(libc::c_int);
 
-impl Drop for Fd {
+impl OwnedFd {
+    pub unsafe fn from_raw(fd: libc::c_int) -> Self {
+        assert!(fd >= 0);
+        Self(fd)
+    }
+
+    pub fn as_raw(&self) -> libc::c_int {
+        self.0
+    }
+}
+
+impl Drop for OwnedFd {
     fn drop(&mut self) {
         unsafe {
             libc::close(self.0);
@@ -62,7 +73,7 @@ impl MagicBuffer {
         // create file descriptor with drop guard
         let fd = unsafe { libc::memfd_create(c"magic_ring".as_ptr(), libc::MFD_CLOEXEC) };
         assert!(fd >= 0);
-        let fd = Fd(fd);
+        let fd = OwnedFd(fd);
 
         // resize to specified size
         assert_eq!(unsafe { libc::ftruncate(fd.0, cap as libc::off_t) }, 0);

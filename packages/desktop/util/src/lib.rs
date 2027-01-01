@@ -6,4 +6,4 @@ pub mod mem;
 
 pub use arena::Arena;
 pub use io::{BufferedStream, OutputStream, SignalFd};
-pub use mem::{MagicBuffer, PageBuffer};
+pub use mem::{MagicBuffer, OwnedFd, PageBuffer};

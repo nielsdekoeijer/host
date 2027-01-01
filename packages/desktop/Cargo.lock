@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "io-uring",
+ "libc",
  "platform",
  "util",
 ]
@@ -63,6 +64,7 @@ version = "0.1.0"
 dependencies = [
  "io-uring",
  "libc",
+ "util",
 ]
 
 [[package]]

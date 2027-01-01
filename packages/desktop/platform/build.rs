@@ -113,4 +113,46 @@ fn main() {
             println!("cargo:rustc-link-lib={lib}");
         }
     }
+
+    generate_libseat_bindings(&out_dir);
+    emit_link_flags("libseat");
+}
+
+fn generate_libseat_bindings(out_dir: &PathBuf) {
+    let wrapper_h = out_dir.join("libseat_wrapper.h");
+    let bindings_rs = out_dir.join("libseat.rs");
+
+    fs::write(&wrapper_h, "#include <libseat.h>\n").expect("write libseat wrapper header");
+
+    let cflags = pkg_config(&["--cflags", "libseat"]);
+    let cflag_list: Vec<&str> = cflags.split_whitespace().collect();
+
+    run(Command::new("bindgen")
+        .arg(&wrapper_h)
+        .args([
+            "--use-core",
+            "--ctypes-prefix",
+            "core::ffi",
+            "--no-layout-tests",
+            "--allowlist-function",
+            "libseat_.*",
+            "--allowlist-type",
+            "libseat.*",
+            "--allowlist-var",
+            "LIBSEAT_.*",
+            "-o",
+        ])
+        .arg(&bindings_rs)
+        .arg("--")
+        .args(&cflag_list));
+}
+
+fn emit_link_flags(package: &str) {
+    for flag in pkg_config(&["--libs", package]).split_whitespace() {
+        if let Some(dir) = flag.strip_prefix("-L") {
+            println!("cargo:rustc-link-search=native={dir}");
+        } else if let Some(lib) = flag.strip_prefix("-l") {
+            println!("cargo:rustc-link-lib={lib}");
+        }
+    }
 }

@@ -1,6 +1,10 @@
-fn main() {
+fn main() -> std::process::ExitCode {
     let boot = app::BootConfig {
-        nested: std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        backend_kind: if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+            app::typesystem::WaylandBackendKind::Nested
+        } else {
+            app::typesystem::WaylandBackendKind::Direct
+        },
     };
 
     let mut buffer = util::PageBuffer::new(app::required_memory());
@@ -9,5 +13,11 @@ fn main() {
     let mut stderr = util::OutputStream::stderr(16 << 10);
     let mut ring = io_uring::IoUring::new(256).expect("failed to create io_uring ring");
 
-    app::run(boot, &mut arena, &mut ring, &mut stdout, &mut stderr);
+    match app::run(boot, &mut arena, &mut ring, &mut stdout, &mut stderr) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("application failed: {error:?}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }

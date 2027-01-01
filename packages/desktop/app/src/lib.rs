@@ -1,10 +1,14 @@
 #![no_std]
 
+pub mod typesystem;
 mod vk;
+mod wayland;
+
+use crate::typesystem::IOEvent;
 
 /// Immutable startup settings
 pub struct BootConfig {
-    pub nested: bool,
+    pub backend_kind: crate::typesystem::WaylandBackendKind,
 }
 
 /// Live OS/GPU platform handles
@@ -25,17 +29,18 @@ pub fn run<'a>(
     ring: &mut io_uring::IoUring,
     stdout: &mut util::OutputStream,
     stderr: &mut util::OutputStream,
-) {
+) -> Result<(), platform::wayland::WaylandError> {
     assert!(arena.remaining() >= required_memory().size());
+
+    let mut backend = wayland::WaylandBackend::new(&boot.backend_kind, arena, stderr)?;
+
+    backend.register(ring);
+
+    let entry = ash::Entry::linked();
+    let instance = vk::Instance::new(&entry, &boot.backend_kind, stderr);
 
     let signal_fd = util::SignalFd::termination();
     signal_fd.arm(ring).expect("io_uring sq full");
-
-    // vulkan
-    let entry = ash::Entry::linked();
-    let instance = vk::Instance::new(&entry, boot.nested);
-
-    writeln!(stderr, "vulkan created ok");
 
     // Program loop
     'main: loop {
@@ -45,19 +50,23 @@ pub fn run<'a>(
         ring.submit_and_wait(1).expect("io_uring submit_and_wait");
 
         for cqe in ring.completion() {
-            match cqe.user_data() {
-                util::io::TAG_STDOUT => stdout.complete(cqe.result()),
-                util::io::TAG_STDERR => stderr.complete(cqe.result()),
-                util::io::TAG_SIGNAL => {
+            match IOEvent::from_tag(cqe.user_data()) {
+                Some(IOEvent::Seat) => backend.handle_completion_seat(stderr),
+                Some(IOEvent::Stdout) => stdout.complete(cqe.result()),
+                Some(IOEvent::Stderr) => stderr.complete(cqe.result()),
+                Some(IOEvent::Signal) => {
                     if let Some(signal) = signal_fd.read() {
                         writeln!(stderr, "caught signal '{signal}'");
                         break 'main;
                     }
                 }
-                _ => {}
+
+                None => {}
             }
         }
     }
 
     writeln!(stderr, "exited gracefully");
+
+    Ok(())
 }

@@ -3,19 +3,24 @@ pub struct Instance {
 }
 
 impl Instance {
-    pub fn new(entry: &ash::Entry, nested: bool) -> Self {
+    pub fn new(
+        entry: &ash::Entry,
+        backend_kind: &crate::typesystem::WaylandBackendKind,
+        stderr: &mut util::OutputStream,
+    ) -> Self {
         let layer_names = [
             #[cfg(debug_assertions)]
             c"VK_LAYER_KHRONOS_validation".as_ptr(),
         ];
 
-        let extension_names: &[*const core::ffi::c_char] = if nested {
-            &[
+        use crate::typesystem::*;
+        let extension_names: &[*const core::ffi::c_char] = match backend_kind {
+            WaylandBackendKind::Direct => &[],
+            WaylandBackendKind::Headless => &[],
+            WaylandBackendKind::Nested => &[
                 ash::khr::surface::NAME.as_ptr(),
                 ash::khr::wayland_surface::NAME.as_ptr(),
-            ]
-        } else {
-            &[]
+            ],
         };
 
         let application_info =
@@ -28,6 +33,8 @@ impl Instance {
 
         let inner = unsafe { entry.create_instance(&info, None) }
             .expect("failed to create vulkan instance");
+
+        writeln!(stderr, "vulkan intsaced created");
 
         Self { inner }
     }

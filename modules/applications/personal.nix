@@ -4,6 +4,7 @@
       laptop
       codex
       antigravity
+      vibe
       devTypst
       nextcloud
       mail

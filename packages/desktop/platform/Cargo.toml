@@ -5,5 +5,6 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+util = { path = "../util" }
 io-uring.workspace = true
 libc.workspace = true
